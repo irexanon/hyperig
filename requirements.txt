@@ -1,4 +1,7 @@
-instagrapi>=3.0.26
+requests>=2.31.0
+PySocks>=1.7.1
+cryptography>=42.0.0
+Pillow>=10.0.0
 python-telegram-bot
 pymongo
 python-dotenv

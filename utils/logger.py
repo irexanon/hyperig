@@ -76,7 +76,7 @@ def setup_logging(level: str = "INFO") -> None:
     for noisy in ("httpx", "httpcore", "telegram.ext.Updater"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     if level != "DEBUG":
-        for name in ("instagrapi", "public_request", "private_request"):
+        for name in ("igproto", "public_request", "private_request"):
             logging.getLogger(name).setLevel(logging.CRITICAL)
 
 

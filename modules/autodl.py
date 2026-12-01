@@ -1,7 +1,7 @@
 """Auto-detect Instagram links sent to the Telegram bot and download their media.
 
 Supported: Reels, feed posts/carousels, Stories, Highlights and profile cards.
-Downloads use instagrapi's media-specific helpers and a temporary folder so full-resolution
+Downloads use igproto's zero-leak CDN media helpers and a temporary folder so full-resolution
 files can be uploaded to Telegram without leaving files behind.
 """
 import html
@@ -93,7 +93,7 @@ def _nested(obj, *keys):
 
 
 def _find_url(node, keys: tuple[str, ...], depth: int = 0, seen: set[int] | None = None) -> str | None:
-    """Find a direct audio resource URL in the nested instagrapi media payload."""
+    """Find a direct audio resource URL in the nested igproto media payload."""
     if node is None or depth > 8:
         return None
     if seen is None:
@@ -167,7 +167,7 @@ class AutoDownloadModule(BaseModule):
 
     @staticmethod
     def _paths(result, folder: Path) -> list[Path]:
-        """Normalize Path, list[Path], or directory results from instagrapi download helpers."""
+        """Normalize Path, list[Path], or directory results from igproto download helpers."""
         candidates = result if isinstance(result, (list, tuple, set)) else [result]
         paths: list[Path] = []
         for candidate in candidates:
@@ -191,7 +191,7 @@ class AutoDownloadModule(BaseModule):
             if identity not in seen:
                 seen.add(identity)
                 unique.append(path)
-        # Preserve album/highlight order returned by instagrapi.
+        # Preserve album/highlight order returned by igproto.
         return unique
 
     @staticmethod
@@ -274,7 +274,7 @@ class AutoDownloadModule(BaseModule):
         )
 
     def _download_sync(self, url: str, category: str, folder: Path, audio: bool = False) -> dict:
-        """A link you pasted is a one-off request, so skip the random pause instagrapi adds after every call
+        """A link you pasted is a one-off request, so skip the random pause igproto adds after every call
         (meant for bulk scraping). It is only a few calls, not a loop."""
         cl = self.ctx.ig.cl
         saved = cl.delay_range
@@ -484,7 +484,7 @@ class AutoDownloadModule(BaseModule):
         if isinstance(error, (RuntimeError, ValueError, PermissionError)):
             return f"{error}"
         try:
-            from instagrapi import exceptions as ig_exc
+            from igproto import exceptions as ig_exc
             if isinstance(error, (ig_exc.UserNotFound, ig_exc.ClientNotFoundError)):
                 return "That Instagram item or account was not found."
             if isinstance(error, ig_exc.PrivateAccount):

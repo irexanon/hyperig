@@ -16,7 +16,7 @@ Per account: pause, or switch each of the above on and off (Everything turns all
 This only sees what Instagram shows publicly about public accounts. Who someone follows, what they like or
 comment on elsewhere, DMs and activity times are not exposed and are not tracked.
 
-How it stays polite (instagrapi Best Practices: small list, minutes apart, remember what was seen):
+How it stays polite (igproto Best Practices: small list, minutes apart, remember what was seen):
 * At most MAX_WATCH accounts, each checked on its own schedule (default from the Safety setting) with jitter
   and a pause between accounts. Nothing runs in a tight loop.
 * When an account or a feature is added, what exists is recorded silently; you only hear about what happens after.
@@ -215,7 +215,7 @@ class WatcherModule(BaseModule):
         if isinstance(e, RuntimeError):
             return f"❌ {esc(str(e))}"
         try:
-            from instagrapi import exceptions as ig_exc
+            from igproto import exceptions as ig_exc
 
             if isinstance(e, (ig_exc.UserNotFound, ig_exc.ClientNotFoundError)):
                 return "❌ That account was not found."
@@ -313,7 +313,7 @@ class WatcherModule(BaseModule):
     async def _handle_error(self, username: str, e: Exception) -> bool:
         """Deal with a failed check. Returns False if all checks should pause."""
         try:
-            from instagrapi import exceptions as ig_exc
+            from igproto import exceptions as ig_exc
 
             gone = isinstance(e, (ig_exc.PrivateAccount, ig_exc.UserNotFound, ig_exc.ClientNotFoundError))
         except Exception:
@@ -459,7 +459,7 @@ class WatcherModule(BaseModule):
     async def _profile_changes(self, username: str, entry: dict) -> None:
         user = await self._ig(lambda: self.ctx.ig.cl.user_info_by_username(username, False))  # False: skip the cache
         if user.is_private:
-            from instagrapi import exceptions as ig_exc
+            from igproto import exceptions as ig_exc
 
             raise ig_exc.PrivateAccount()
         pic = user.profile_pic_url_hd or user.profile_pic_url

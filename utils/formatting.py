@@ -1,4 +1,4 @@
-"""Turns an instagrapi DirectMessage into (kind, text, media_url) for Telegram.
+"""Turns an igproto DirectMessage into (kind, text, media_url) for Telegram.
 
 Instagram has many message types. Anything we cannot forward natively is
 turned into a short readable placeholder so nothing is silently dropped.

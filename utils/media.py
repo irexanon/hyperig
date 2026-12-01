@@ -1,9 +1,9 @@
 """Media helpers: download Instagram CDN files, convert Telegram files into what Instagram accepts.
 
-Instagram direct messages accept exactly three kinds of upload through instagrapi:
+Instagram direct messages accept exactly three kinds of upload through igproto:
   * photo  -> JPEG
   * video  -> MP4 (H.264 + AAC)
-  * voice  -> M4A (AAC)          (instagrapi: "the server rejects other formats")
+  * voice  -> M4A (AAC)          (Instagram rejects other voice container formats)
 Telegram sends voice notes as OGG/Opus, videos as MP4/WebM/HEVC, stickers as WEBP, so everything
 goes through ffmpeg (audio/video) or Pillow (images) first.
 """

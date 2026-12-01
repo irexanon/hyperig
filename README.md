@@ -1,11 +1,12 @@
 # Hyper Insta (Python)
 
 Bridges your Instagram DMs to Telegram. Each Instagram chat becomes a topic in a Telegram
-group; type in the topic to reply on Instagram. Built on `instagrapi` + `python-telegram-bot`.
+group; type in the topic to reply on Instagram. Built on `igproto` (pure Instagram Android v457.0.0.55.73 protocol SDK) + `python-telegram-bot`.
 
 ```
 main.py            entry point
 config.py          settings from environment variables
+igproto/           pure Instagram Android protocol SDK (REST v1, CAA Bloks, Pando GraphQL, Rupload, MQTToT + Iris, FBNS)
 core/              Instagram client (login, session, polling), realtime MQTT/FBNS, built-in /status and session commands, module manager, message handler
 modules/           drop-in plugins (help.py, ...); each adds Telegram commands
 tg/                Telegram bridge (named tg, not telegram, to avoid shadowing the library)
@@ -22,8 +23,8 @@ utils/             logger, storage (JSON files or MongoDB), message formatting
    (or build the Dockerfile and mount a volume on `/app/data`).
 
 ## Login and session management
-This follows instagrapi's own guidance (Best Practices, Login Migration, Challenge Resolver,
-Handle Exceptions, TOTP). Everything lives in `core/auth.py`.
+This follows igproto's session and security best practices (sticky device identity, CAA Bloks login,
+Challenge Resolver, Handle Exceptions, TOTP). Everything lives in `core/auth.py` and `igproto/`.
 
 * **Log in once, reuse forever.** The full session (device identity, tokens, cookies) is saved to
   `data/` (or MongoDB) after login and whenever it changes, and always reloaded. `login()` validates
@@ -39,8 +40,7 @@ Handle Exceptions, TOTP). Everything lives in `core/auth.py`.
   would hammer Instagram); the bot stays up and waits for you.
 * **Errors are classified.** Throttling / `feedback_required` -> 15 min pause. Bad password, security
   check, selfie/captcha, expired session -> stops and tells you exactly what to do.
-* **Old app profiles are migrated.** If a saved session lacks a Bloks hash or Instagram returns `needs_upgrade`, the bot retries once with instagrapi's current supported app profile, keeping the device identity and cookies. Set `IG_OVERRIDE_APP_VERSION=true` to force the current profile from startup.
-  (`override_app_version`), keeping the device and cookies.
+* **Old app profiles are migrated.** If a saved session lacks a Bloks hash or Instagram returns `needs_upgrade`, the bot retries once with igproto's canonical Android `457.0.0.55.73` app profile, keeping the device identity and cookies. Set `IG_OVERRIDE_APP_VERSION=true` to force the current profile from startup.
 * A saved session for a different `IG_USERNAME` is ignored, never reused.
 
 **First login from a cloud server: `/cookie`.** Password logins from datacenter IPs are often blocked
@@ -141,7 +141,7 @@ The web dashboard has a matching **Settings** panel for the bridge toggle, attac
 management. Bridge state is saved with your login and survives a restart.
 
 ## Realtime delivery (MQTT + FBNS)
-Both channels are instagrapi's own (`cl.realtime_*`, `cl.fbns_*`), enabled by default:
+Both channels are built natively into `igproto` (`cl.realtime_*`, `cl.fbns_*`), enabled by default:
 
 * **Realtime MQTT** is what the Instagram app uses for live DMs. After `direct_subscribe()` new messages,
   typing indicators and send acknowledgements are pushed to the bot in about a second. Your Telegram text

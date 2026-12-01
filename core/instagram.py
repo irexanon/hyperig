@@ -1,8 +1,8 @@
 """Instagram side: poll the inbox and send replies. Login/session logic lives in core/auth.py.
 
-Polling rules (instagrapi Best Practices): read-only monitoring reuses ONE saved session, polls
+Polling rules (igproto Best Practices): read-only monitoring reuses ONE saved session, polls
 every 30s+ (never seconds), remembers the last-seen message per thread, and every Instagram call
-goes through one lock because instagrapi's Client is not thread-safe.
+goes through one lock because the HTTP Client session is not thread-safe.
 """
 import asyncio
 import random
@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from core.auth import AuthManager, CookieError, describe_error, parse_cookie_input
 from core.models import IncomingMessage
 from core.realtime import RealtimeService
-from instagrapi.extractors import extract_direct_message
+from igproto.extractors import extract_direct_message
 from utils.formatting import render
 from utils.logger import get_logger
 
@@ -28,8 +28,7 @@ THROTTLE_PAUSE = 900        # seconds to pause after a rate limit / feedback_req
 
 
 def _aware(dt: datetime) -> datetime:
-    """instagrapi builds message times with datetime.fromtimestamp(), i.e. naive LOCAL time. Treating those
-    as UTC would shift every message by the server's UTC offset and break the cursor comparison."""
+    """Normalize message timestamps to timezone-aware UTC (igproto already returns UTC-aware datetimes)."""
     return dt if dt.tzinfo else dt.astimezone(timezone.utc)
 
 
@@ -49,14 +48,14 @@ class InstagramClient:
         self.meta: dict[str, tuple[str, bool, dict]] = {}   # thread id -> (name, is_group, {user id: username})
         self.realtime = RealtimeService(self)
 
-        self._lock = asyncio.Lock()             # one instagrapi call at a time (the Client is not thread-safe)
+        self._lock = asyncio.Lock()             # one igproto call at a time (the Client session is not thread-safe)
         self._deliver_lock = asyncio.Lock()     # one delivery at a time, so poll + realtime never double-send
         self._wake = asyncio.Event()
         self._on_message = None
         self._stop = asyncio.Event()
         self._alert_at: dict[str, float] = {}
 
-    # The instagrapi Client lives in the auth manager (it is rebuilt on a fresh login).
+    # The igproto Client lives in the auth manager (it is rebuilt on a fresh login).
     @property
     def cl(self):
         return self.auth.cl
@@ -237,11 +236,11 @@ class InstagramClient:
         self.wake()
 
     async def import_session_json(self, raw_json: str) -> bool:
-        """Import a full instagrapi settings JSON dictionary and validate it."""
+        """Import a full igproto/session settings JSON dictionary and validate it."""
         import json as _json
         data = _json.loads(raw_json)
         if not isinstance(data, dict) or "uuids" not in data:
-            raise ValueError("Invalid instagrapi session JSON (must be a JSON object containing 'uuids').")
+            raise ValueError("Invalid session JSON (must be a JSON object containing 'uuids').")
         self.auth.bind(asyncio.get_running_loop(), self._say)
         def _apply():
             cl = self.auth._build_client(data)
@@ -442,7 +441,7 @@ class InstagramClient:
         """Keep the bridge fed forever. on_message(IncomingMessage) must raise if delivery failed.
 
         Realtime MQTT / FBNS deliver instantly; this loop is the safety net that also does the very
-        first baseline. Error policy (instagrapi Best Practices): back off on throttling, never
+        first baseline. Error policy (igproto Best Practices): back off on throttling, never
         retry-loop a login, stop and tell you when a human is needed."""
         self._on_message = on_message
         self.realtime.start()

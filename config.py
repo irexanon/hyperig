@@ -87,7 +87,7 @@ class Config:
     # ---- Instagram: behaviour
     poll_interval: int              # seconds between inbox checks
     include_requests: bool          # also bridge the "message requests" folder
-    realtime: bool                  # live delivery over instagrapi's MQTT realtime client
+    realtime: bool                  # live delivery over igproto's MQTT realtime client
     fbns: bool                      # push-notification channel (FBNS), wakes the inbox sync
     realtime_send: bool             # send Telegram text replies over MQTT instead of HTTP
     safety_poll_interval: int       # seconds between inbox checks while realtime is connected

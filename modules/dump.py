@@ -8,7 +8,7 @@ Rules this module keeps:
 * PUBLIC accounts only. A private account gets its public card and nothing else.
 * No contact details (phone, e-mail, street address, coordinates) are ever shown or exported.
 * One job per chat at a time, and a short pause between items, so the logged-in Instagram account
-  is not hammered (instagrapi Best Practices: moderate pace, no bursts).
+  is not hammered (igproto Best Practices: moderate pace, no bursts).
 """
 import asyncio
 import io
@@ -90,7 +90,7 @@ class DumpModule(BaseModule):
             raise RuntimeError("Instagram is not logged in. Send /relogin.")
 
     async def _ig(self, fn):
-        """Run a blocking instagrapi call under the client's lock. fn is a no-argument callable."""
+        """Run a blocking igproto call under the client's lock. fn is a no-argument callable."""
         self._need_login()
         return await self.ctx.ig._call(fn)
 
@@ -111,7 +111,7 @@ class DumpModule(BaseModule):
         if isinstance(e, RuntimeError):
             return f"{e}"
         try:
-            from instagrapi import exceptions as ig_exc
+            from igproto import exceptions as ig_exc
 
             if isinstance(e, (ig_exc.UserNotFound, ig_exc.ClientNotFoundError)):
                 return "That account was not found."

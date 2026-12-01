@@ -1,7 +1,7 @@
 """Everything about logging in and keeping the Instagram session alive.
 
-This follows instagrapi's own documentation (Best Practices, Login Migration, Challenge
-Resolver, Handle Exceptions, TOTP):
+This follows igproto's session and security best practices (sticky device identity, CAA Bloks login,
+Challenge Resolver, Handle Exceptions, TOTP):
 
 * Log in ONCE, persist the settings (device identity + auth + cookies), and always reload them.
   login() validates a saved session and only does a real password login when Instagram rejects it,
@@ -27,11 +27,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from urllib.parse import quote, unquote, urlparse
 
-from instagrapi import Client
-from instagrapi.config import DEFAULT_APP_VERSION
-from instagrapi.exceptions import (
+from igproto import Client, DEFAULT_APP_VERSION
+from igproto.exceptions import (
     BadCredentials,
     BadPassword,
+    ChallengeChoice,
     ChallengeRequired,
     ChallengeSelfieCaptcha,
     ChallengeUnknownStep,
@@ -48,9 +48,8 @@ from instagrapi.exceptions import (
     ReloginAttemptExceeded,
     SelectContactPointRecoveryForm,
     TwoFactorRequired,
+    json_value,
 )
-from instagrapi.mixins.challenge import ChallengeChoice
-from instagrapi.utils import json_value
 
 from utils.logger import get_logger
 
@@ -88,7 +87,7 @@ def parse_cookie_input(raw: str) -> str:
         value = match.group(1) if match else text
     sid = str(value or "").strip().strip("\"'")
     decoded = unquote(sid)
-    # instagrapi needs: longer than 30 characters, starting with the numeric user id
+    # sessionid must be longer than 30 characters, starting with the numeric user id
     if len(decoded) <= 30 or not re.match(r"^\d+:\S+$", decoded):
         raise CookieError(
             "I couldn't find a valid sessionid in that. It looks like 123456789:AbCd...:27:AYx... "
@@ -174,7 +173,7 @@ class ErrorInfo:
 
 
 def describe_error(e: Exception, cl=None) -> ErrorInfo:
-    """Turn any instagrapi exception into advice. Order matters (subclasses first)."""
+    """Turn any igproto exception into advice. Order matters (subclasses first)."""
     detail = str(e)[:300]
     if isinstance(e, ReloginAttemptExceeded):
         return ErrorInfo("password", "Too many re-login attempts. Open the Instagram app, make sure the account is fine, then send /relogin.", True)
@@ -304,7 +303,7 @@ class AuthManager:
         return cl
 
     def _apply_app_profile(self, cl) -> None:
-        """Present as IG_APP_VERSION. A version instagrapi ships is used as is; any other version is built
+        """Present as IG_APP_VERSION. A version igproto ships is used as is; any other version is built
         from IG_APP_VERSION_CODE / IG_BLOKS_VERSIONING_ID. Without a Bloks hash the CAA login cannot work,
         so the legacy login flow is used instead (see _attempt_login)."""
         cfg = self.cfg
@@ -339,7 +338,7 @@ class AuthManager:
         raise ChallengeRequired(msg)
 
     def _handle_exception(self, client, e):
-        """instagrapi calls this on any private-API error. Returning normally = retry the request
+        """igproto calls this on any private-API error. Returning normally = retry the request
         once; raising = give up. Mirrors the documented policy."""
         if isinstance(e, BadPassword):
             log.warning("bad_password from Instagram: %s", e)

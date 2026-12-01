@@ -6,7 +6,7 @@ import socket
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-# Pre-bind port 3000 immediately before heavy third-party imports (instagrapi, telegram)
+# Pre-bind port 3000 immediately before heavy third-party imports (igproto, telegram)
 # so the container runtime sees port 3000 listening within <10ms of process launch.
 _EARLY_PORT = int(os.getenv("PORT", "3000"))
 _EARLY_SOCK: socket.socket | None = None
